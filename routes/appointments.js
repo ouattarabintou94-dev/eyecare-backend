@@ -5,14 +5,36 @@ const { verifyToken, verifyDoctor } = require('../middleware/auth');
 
 router.get('/', verifyToken, async (req, res) => {
   try {
-    const [appointments] = await db.query(
-      `SELECT a.*, u.name as patient_name 
+    const { id: userId, role } = req.user;
+
+    if (role === 'doctor') {
+      // Le médecin voit uniquement les RDV de SES patients
+      const [appointments] = await db.query(
+        `SELECT a.*, u.name AS patient_name
+         FROM appointments a
+         JOIN patients p ON a.patient_id = p.id
+         JOIN users u ON p.user_id = u.id
+         WHERE p.medecin_id = ?
+         ORDER BY a.date DESC`,
+        [userId]
+      );
+      return res.json(appointments);
+    }
+
+    // Le patient voit uniquement SES propres RDV avec le nom de SON médecin
+    const [rows] = await db.query(
+      `SELECT a.*,
+              up.name AS patient_name,
+              um.name AS medecin_name
        FROM appointments a
-       JOIN patients p ON a.patient_id = p.id
-       JOIN users u ON p.user_id = u.id
-       ORDER BY a.date DESC`
+       JOIN patients p   ON a.patient_id = p.id
+       JOIN users up     ON p.user_id = up.id
+       LEFT JOIN users um ON p.medecin_id = um.id
+       WHERE p.user_id = ?
+       ORDER BY a.date DESC`,
+      [userId]
     );
-    res.json(appointments);
+    res.json(rows);
   } catch (error) {
     res.status(500).json({ message: 'Erreur serveur', error: error.message });
   }

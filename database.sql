@@ -22,11 +22,13 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS patients (
   id          INT AUTO_INCREMENT PRIMARY KEY,
   user_id     INT NOT NULL,
+  medecin_id  INT NULL,
   pathology   VARCHAR(255),
   age         INT,
   blood_type  VARCHAR(5),
   created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  FOREIGN KEY (user_id)    REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (medecin_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 -- Rendez-vous
@@ -91,11 +93,11 @@ INSERT INTO users (name, phone, role, password) VALUES
 ('Fatou Bah',       '+22507222222', 'patient',
  '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi');
 
--- Profils patients
-INSERT INTO patients (user_id, pathology, age, blood_type) VALUES
-(2, 'Myopie',    34, 'A+'),
-(3, 'Myopie',    45, 'O+'),
-(4, 'Glaucome',  62, 'B+');
+-- Profils patients (liés au médecin id=1)
+INSERT INTO patients (user_id, medecin_id, pathology, age, blood_type) VALUES
+(2, 1, 'Myopie',    34, 'A+'),
+(3, 1, 'Myopie',    45, 'O+'),
+(4, 1, 'Glaucome',  62, 'B+');
 
 -- Rendez-vous
 INSERT INTO appointments (patient_id, date, notes, status) VALUES

@@ -6,8 +6,13 @@ const { verifyToken, verifyDoctor } = require('../middleware/auth');
 
 router.get('/', verifyDoctor, async (req, res) => {
   try {
+    const medecin_id = req.user.id;
     const [patients] = await db.query(
-      'SELECT p.*, u.name, u.phone FROM patients p JOIN users u ON p.user_id = u.id'
+      `SELECT p.*, u.name, u.phone
+       FROM patients p
+       JOIN users u ON p.user_id = u.id
+       WHERE p.medecin_id = ?`,
+      [medecin_id]
     );
     res.json(patients);
   } catch (error) {
@@ -51,10 +56,11 @@ router.post('/', verifyDoctor, async (req, res) => {
       [name, phone, 'patient', tempPassword]
     );
 
-    // Créer le profil patient
+    // Créer le profil patient lié au médecin connecté
+    const medecin_id = req.user.id;
     await db.query(
-      'INSERT INTO patients (user_id, pathology, age) VALUES (?, ?, ?)',
-      [userResult.insertId, pathology || null, age || null]
+      'INSERT INTO patients (user_id, medecin_id, pathology, age) VALUES (?, ?, ?, ?)',
+      [userResult.insertId, medecin_id, pathology || null, age || null]
     );
 
     res.status(201).json({ message: 'Patient ajouté avec succès' });
